@@ -132,7 +132,7 @@ Core 开机自启、系统信息、版本与完整性、RSA 验签、期望指�
 
 ![MacLike Core 设置页](docs/screenshots/settings.png)
 
-> 截图说明：运行在 Windows 11 25H2（build 26200）上，使用 `--data-root C:\Users\Public\MacLikeDemo` 的隔离目录。截图里的 `0/11 已装`、`80 分` 和四条警告是未安装第三方组件的初始状态，不是错误。
+> 截图说明：运行在 Windows 11 25H2（build 26200）上，使用 `--data-root` 指向临时隔离目录。截图里的 `0/11 已装`、`80 分` 和四条警告是未安装第三方组件的初始状态，不是错误。
 
 ---
 
