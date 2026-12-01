@@ -1,0 +1,100 @@
+﻿<Window x:Class="MacLike.Core.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:MacLike.Core.App.ViewModels"
+        xmlns:views="clr-namespace:MacLike.Core.App.Views"
+        Title="MacLike Core" Width="1120" Height="760" MinWidth="980" MinHeight="640"
+        Background="{StaticResource WindowBg}" WindowStartupLocation="CenterScreen"
+        FontFamily="Segoe UI Variable Text, Segoe UI">
+    <Window.Resources>
+        <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
+            <views:DashboardView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ThemeViewModel}">
+            <views:ThemeView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ComponentsViewModel}">
+            <views:ComponentsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:HealthViewModel}">
+            <views:HealthView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SnapshotsViewModel}">
+            <views:SnapshotsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
+            <views:SettingsView />
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="228" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border Background="{StaticResource SidebarBg}" BorderBrush="#DCDDE2" BorderThickness="0,0,1,0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="18,22,18,10">
+                    <Border Width="38" Height="38" CornerRadius="10">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                <GradientStop Color="#0A84FF" Offset="0" />
+                                <GradientStop Color="#5E5CE6" Offset="1" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <TextBlock Text="M" Foreground="White" FontSize="20" FontWeight="Bold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="MacLike Core" FontSize="15" FontWeight="SemiBold" />
+                        <TextBlock Text="Windows 的 macOS 化整合层" FontSize="10.5" Foreground="{StaticResource TextSecondary}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <ListBox DockPanel.Dock="Top" ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection, Mode=TwoWay}"
+                         Style="{StaticResource NavList}" ItemContainerStyle="{StaticResource NavItem}" Margin="6,10,6,0">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding Glyph}" FontSize="16" Width="24" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <StackPanel DockPanel.Dock="Bottom" Margin="18,10,18,18">
+                    <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding VersionText}" Style="{StaticResource Caption}" Foreground="{StaticResource TextTertiary}" Margin="0,6,0,0" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Border Background="#F7F8FA" BorderBrush="#E6E7EB" BorderThickness="0,0,0,1" Padding="20,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse Width="8" Height="8" Fill="{StaticResource Green}" Margin="0,0,8,0" />
+                        <TextBlock Text="{Binding SystemLine}" FontSize="12" Foreground="{StaticResource TextSecondary}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <Button Content="应用主题" Command="{Binding Dashboard.ApplyCommand}" Style="{StaticResource TinyButton}" Margin="0,0,8,0" />
+                        <Button Content="刷新" Command="{Binding Dashboard.RefreshCommand}" Style="{StaticResource TinyButton}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <ContentControl Grid.Row="1" Content="{Binding CurrentContent}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+        </Grid>
+    </Grid>
+</Window>

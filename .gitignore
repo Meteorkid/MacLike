@@ -1,0 +1,12 @@
+# Build outputs
+**/bin/
+**/obj/
+Core/dist/
+.pack/
+out-test/
+.vs/
+*.user
+*.suo
+# OS / editor
+Thumbs.db
+.DS_Store

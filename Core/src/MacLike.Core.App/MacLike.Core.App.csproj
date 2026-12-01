@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\MacLike.Core.Application\MacLike.Core.Application.csproj" />
+    <ProjectReference Include="..\MacLike.Core.Infrastructure\MacLike.Core.Infrastructure.csproj" />
+    <ProjectReference Include="..\MacLike.Core.Domain\MacLike.Core.Domain.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>MacLikeCore</AssemblyName>
+    <RootNamespace>MacLike.Core.App</RootNamespace>
+    <ApplicationIcon>Assets\maclike.ico</ApplicationIcon>
+    <Version>1.20.0</Version>
+    <AssemblyTitle>MacLike Core</AssemblyTitle>
+    <Company>MacLike</Company>
+    <Product>MacLike Core</Product>
+    <Description>Windows 的 macOS 化整合层：主题总线、冲突仲裁、体检与回滚。</Description>
+    <Copyright>MIT © 2026 MacLike Core contributors</Copyright>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+</Project>
+
+
