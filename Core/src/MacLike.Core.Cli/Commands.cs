@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.Json;
 using MacLike.Core.Application.Adapters;
 using MacLike.Core.Application.Icons;
+using MacLike.Core.Application.Licensing;
 using MacLike.Core.Application.Release;
 using MacLike.Core.Application.Services;
 using MacLike.Core.Domain.Common;
@@ -32,6 +33,26 @@ internal static class Commands
 
     public static int Run(CoreContainer core, CliOptions options)
     {
+        // 首次启动开始 7 天试用；到期只锁付费写操作，只读/导出/回滚/激活入口保留。
+        if (options.Command is not ("license" or "version"))
+        {
+            var license = core.License.EnsureTrialAsync().GetAwaiter().GetResult();
+            if (!license.IsUsable && RequiresLicense(options))
+            {
+                if (options.Json)
+                {
+                    WriteJson(new { ok = false, license = ToLicenseDto(license), message = license.MessageZh });
+                }
+                else
+                {
+                    Console.Error.WriteLine(license.MessageZh);
+                    Console.Error.WriteLine("激活：maclike-cli license activate <激活码>（最多 3 台，可解绑）");
+                }
+
+                return 3;
+            }
+        }
+
         return options.Command switch
         {
             "status" => Status(core, options),
@@ -51,6 +72,7 @@ internal static class Commands
             "restore" => Restore(core, options),
             "install" => Install(core, options),
             "theme" => Theme(core, options),
+            "license" => License(core, options),
             "version" => Version(options),
             _ => Unknown(options),
         };
@@ -102,6 +124,10 @@ internal static class Commands
   apply                生成生效计划；加 --yes 才真正执行
   restore              回滚：--latest 或 --snapshot <文件>
   install <组件id>     调起 MacLike.ps1 安装指定组件
+  license              查看官方构建试用/激活状态（首次运行开始 7 天试用）
+  license activate <激活码>  输入激活码激活本机（最多 3 台）
+  license refresh      联网刷新授权租约（离线宽限 3 天）
+  license deactivate   解绑本机，释放名额（数据保留）
   version              版本信息
 
 通用选项：
@@ -118,10 +144,99 @@ internal static class Commands
   --pubkey <公钥.pem|目录> release verify / update check / update stage / release sign 的包外 RSA 公钥；目录会尝试其中所有 .pem
   --fingerprint <SHA256>  可与 --pubkey 同用，只接受指定公钥指纹（64 位十六进制，可带冒号）
   --data-root <目录>      指定 MacLike 数据根（默认 %LOCALAPPDATA%\MacLike；用于便携/隔离测试）
+  --license-base-url <URL> 授权服务地址（默认 https://www.imagentx.top，也可用环境变量 MACLIKE_LICENSE_BASE_URL）
   --key-id <id>         签名标识，默认 maclike-release
   --require-signature    没有有效签名时直接失败（需同时给 --pubkey）
 
 退出码：0 正常；1 体检发现错误；2 用法错误；3 执行有失败项。");
+    }
+
+
+    /// <summary>到期后锁定的付费写操作；只读、预览、导出、回滚与激活入口始终保留。</summary>
+    private static bool RequiresLicense(CliOptions options)
+    {
+        var sub = options.Arguments.Count == 0 ? string.Empty : options.Arguments[0].ToLowerInvariant();
+        return options.Command switch
+        {
+            "install" => true,
+            "apply" => options.Yes,
+            "adapters" => options.Yes && sub is "apply" or "apply-all" or "restore",
+            "profiles" => options.Yes && sub is "save" or "use" or "delete",
+            "icons" => sub == "build" || (options.Yes && sub == "apply"),
+            "pack" => options.Yes && sub == "import",
+            "theme" => options.Yes && sub == "import",
+            _ => false,
+        };
+    }
+
+    private static object ToLicenseDto(LicenseStatus status) => new
+    {
+        state = status.State.ToString(),
+        stateText = status.StateTextZh,
+        usable = status.IsUsable,
+        expiresAt = status.ExpiresAt?.ToString("o"),
+        daysRemaining = status.DaysRemaining,
+        maxDevices = LicenseService.MaxDevices,
+        suggestedPrice = LicenseService.SuggestedPriceTextZh,
+        message = status.MessageZh,
+    };
+
+    private static int License(CoreContainer core, CliOptions options)
+    {
+        var sub = options.Arguments.Count == 0 ? "status" : options.Arguments[0].ToLowerInvariant();
+        LicenseOperationResult? operation = null;
+        LicenseStatus status;
+        switch (sub)
+        {
+            case "status":
+            case "trial":
+                status = core.License.EnsureTrialAsync().GetAwaiter().GetResult();
+                break;
+            case "activate":
+                if (options.Arguments.Count < 2)
+                {
+                    Console.Error.WriteLine("用法：maclike-cli license activate <激活码>");
+                    return 2;
+                }
+
+                operation = core.License.ActivateAsync(options.Arguments[1]).GetAwaiter().GetResult();
+                status = operation.Status;
+                break;
+            case "refresh":
+                operation = core.License.RefreshAsync().GetAwaiter().GetResult();
+                status = operation.Status;
+                break;
+            case "deactivate":
+                operation = core.License.DeactivateAsync().GetAwaiter().GetResult();
+                status = operation.Status;
+                break;
+            default:
+                Console.Error.WriteLine($"未知 license 子命令：{sub}（可用 status/activate/refresh/deactivate）");
+                return 2;
+        }
+
+        if (options.Json)
+        {
+            WriteJson(new
+            {
+                ok = operation?.Success ?? true,
+                license = ToLicenseDto(status),
+                message = operation?.MessageZh ?? status.MessageZh,
+            });
+        }
+        else
+        {
+            Console.WriteLine($"授权状态：{status.StateTextZh}");
+            if (status.ExpiresAt is { } expiry)
+            {
+                Console.WriteLine($"到期：{expiry.ToLocalTime():yyyy-MM-dd HH:mm}（剩余 {status.DaysRemaining ?? 0} 天）");
+            }
+
+            Console.WriteLine(operation?.MessageZh ?? status.MessageZh);
+            Console.WriteLine("说明：源码为 MIT，自行编译不受激活限制；收费定位为官方构建、授权与支持。");
+        }
+
+        return operation is { Success: false } ? 3 : 0;
     }
 
     private static int Unknown(CliOptions options)

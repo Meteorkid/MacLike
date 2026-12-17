@@ -3,7 +3,9 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Input;
+using MacLike.Core.Application.Licensing;
 using MacLike.Core.Application.Release;
 using MacLike.Core.App.Mvvm;
 using MacLike.Core.Domain.Host;
@@ -23,6 +25,9 @@ public sealed class SettingsViewModel : ObservableObject
     private string _stagedUpdatesStatus = "尚未检查暂存区。";
     private string? _updatePackagePath;
     private string? _updatePublicKeyPath;
+    private string _licenseCode = string.Empty;
+    private string _licenseMessage = string.Empty;
+    private bool _licenseBusy;
 
     public SettingsViewModel(MainViewModel main)
     {
@@ -42,6 +47,9 @@ public sealed class SettingsViewModel : ObservableObject
         PruneStagedOrphansCommand = new RelayCommand(PruneStagedOrphans);
         OpenUpdatesCommand = new RelayCommand(() => Open(_main.Core.Paths.UpdatesDirectory));
         RefreshLogsCommand = new RelayCommand(RefreshLogs);
+        ActivateLicenseCommand = new RelayCommand(() => _ = ActivateLicenseAsync(), () => !_licenseBusy);
+        RefreshLicenseCommand = new RelayCommand(() => _ = RefreshLicenseAsync(), () => !_licenseBusy);
+        DeactivateLicenseCommand = new RelayCommand(() => _ = DeactivateLicenseAsync(), () => !_licenseBusy);
         Refresh();
     }
 
@@ -74,6 +82,73 @@ public sealed class SettingsViewModel : ObservableObject
     public ICommand OpenUpdatesCommand { get; }
 
     public ICommand RefreshLogsCommand { get; }
+
+    public ICommand ActivateLicenseCommand { get; }
+
+    public ICommand RefreshLicenseCommand { get; }
+
+    public ICommand DeactivateLicenseCommand { get; }
+
+    public string LicenseStatusText =>
+        $"{_main.LicenseStatus.StateTextZh}" +
+        (_main.LicenseStatus.ExpiresAt is { } expiry
+            ? $" · 至 {expiry.ToLocalTime():yyyy-MM-dd HH:mm}（剩余 {_main.LicenseStatus.DaysRemaining ?? 0} 天）"
+            : string.Empty);
+
+    public string LicenseHintText =>
+        "官方构建首次启动免费试用 7 天；到期锁定付费功能，主题/快照等数据保留，激活入口始终可用。" +
+        $"激活码最多绑定 {LicenseService.MaxDevices} 台设备，可解绑本机；已激活离线宽限 {LicenseService.OfflineGraceDays} 天。" +
+        $"建议价 {LicenseService.SuggestedPriceTextZh}。源码为 MIT，自行编译不受激活限制，收费定位为官方构建、授权与支持。";
+
+    public string LicenseMessage => _licenseMessage.Length > 0 ? _licenseMessage : _main.LicenseStatus.MessageZh;
+
+    public string LicenseCode
+    {
+        get => _licenseCode;
+        set => SetProperty(ref _licenseCode, value);
+    }
+
+    public void RefreshLicense()
+        => OnPropertyChanged(nameof(LicenseStatusText), nameof(LicenseHintText), nameof(LicenseMessage));
+
+    private async Task ActivateLicenseAsync()
+    {
+        await RunLicenseOperationAsync(
+            () => _main.Core.License.ActivateAsync(LicenseCode)).ConfigureAwait(true);
+        if (_main.LicenseStatus.IsUsable)
+        {
+            LicenseCode = string.Empty;
+        }
+    }
+
+    private Task RefreshLicenseAsync()
+        => RunLicenseOperationAsync(() => _main.Core.License.RefreshAsync());
+
+    private Task DeactivateLicenseAsync()
+        => RunLicenseOperationAsync(() => _main.Core.License.DeactivateAsync());
+
+    private async Task RunLicenseOperationAsync(
+        Func<Task<LicenseOperationResult>> operation)
+    {
+        _licenseBusy = true;
+        try
+        {
+            var result = await operation().ConfigureAwait(true);
+            _licenseMessage = result.MessageZh;
+            _main.SetStatus(result.MessageZh);
+        }
+        catch (Exception ex)
+        {
+            _licenseMessage = "授权操作失败：" + ex.Message;
+            _main.Core.Log.Warn("授权操作失败", ex);
+        }
+        finally
+        {
+            _licenseBusy = false;
+            _main.RefreshLicenseStatus();
+            RefreshLicense();
+        }
+    }
 
     public ObservableCollection<string> Logs { get; } = new();
 
@@ -149,6 +224,7 @@ public sealed class SettingsViewModel : ObservableObject
     public void Refresh()
     {
         RefreshLogs();
+        RefreshLicense();
         OnPropertyChanged(nameof(StartWithWindows), nameof(SystemDetail), nameof(DataRoot),
             nameof(PackageRoot), nameof(ThemePath), nameof(LogsPath), nameof(ExportsPath), nameof(UpdatesPath),
             nameof(InstallerPath), nameof(Version), nameof(ReleaseStatus), nameof(SignatureStatus), nameof(ExpectedFingerprint), nameof(UpdatePackageStatus), nameof(StagedUpdatesStatus));

@@ -3,6 +3,7 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using MacLike.Core.App.ViewModels;
 using MacLike.Core.Infrastructure.Composition;
@@ -76,6 +77,19 @@ public partial class App : System.Windows.Application
         CreateTray(viewModel);
         _window.Show();
         _core.Log.Info("MacLike Core 已启动");
+        // 后台向服务端登记/同步试用，不阻塞界面；离线时本地 7 天试用照常。
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await _core.License.EnsureTrialAsync().ConfigureAwait(false);
+                Dispatcher.Invoke(() => viewModel.RefreshLicenseStatus());
+            }
+            catch (Exception ex)
+            {
+                _core.Log.Warn("试用同步失败（本地试用不受影响）", ex);
+            }
+        });
     }
 
     private static string? ReadDataRoot(string[] args)

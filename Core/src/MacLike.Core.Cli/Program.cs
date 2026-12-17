@@ -37,7 +37,7 @@ internal static class Program
 
         try
         {
-            var core = CoreContainer.CreateDefault(options.PackageRoot, options.DataRoot);
+            var core = CoreContainer.CreateDefault(options.PackageRoot, options.DataRoot, options.LicenseBaseUrl);
             return Commands.Run(core, options);
         }
         catch (Exception ex)

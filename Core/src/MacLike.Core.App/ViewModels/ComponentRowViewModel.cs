@@ -97,6 +97,11 @@ public sealed class ComponentRowViewModel : ObservableObject
 
     private void Install()
     {
+        if (!_main.EnsureLicenseUsable("安装组件"))
+        {
+            return;
+        }
+
         var launched = _main.Core.Installer.Launch(Descriptor.InstallAction);
         _main.SetStatus(launched
             ? $"已调起安装：{Name}。安装完成后回到这里点「刷新」。"
@@ -106,6 +111,11 @@ public sealed class ComponentRowViewModel : ObservableObject
 
     private void Start()
     {
+        if (!_main.EnsureLicenseUsable("启动组件"))
+        {
+            return;
+        }
+
         if (string.IsNullOrWhiteSpace(_state.ResolvedPath) || !File.Exists(_state.ResolvedPath))
         {
             _main.SetStatus($"{Name} 的可执行文件不存在，先安装。");
@@ -129,6 +139,11 @@ public sealed class ComponentRowViewModel : ObservableObject
 
     private void ToggleStartup()
     {
+        if (!_main.EnsureLicenseUsable("修改开机自启"))
+        {
+            return;
+        }
+
         var changed = _state.StartupEnabled
             ? _main.Core.Startup.Remove(Name)
             : _main.Core.Startup.Add(Name, _state.ResolvedPath, Path.GetDirectoryName(_state.ResolvedPath));

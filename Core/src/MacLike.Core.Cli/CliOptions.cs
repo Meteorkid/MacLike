@@ -41,6 +41,8 @@ internal sealed class CliOptions
 
     public string? DataRoot { get; private set; }
 
+    public string? LicenseBaseUrl { get; private set; }
+
     public static CliOptions Parse(string[] args)
     {
         var options = new CliOptions();
@@ -100,7 +102,16 @@ internal sealed class CliOptions
                 case "--data-root":
                     options.DataRoot = Next(args, ref i, arg);
                     break;
+                case "--license-base-url":
+                    options.LicenseBaseUrl = Next(args, ref i, arg);
+                    break;
                 default:
+                    if (arg.StartsWith("--license-base-url=", StringComparison.Ordinal))
+                    {
+                        options.LicenseBaseUrl = arg["--license-base-url=".Length..];
+                        break;
+                    }
+
                     if (arg.StartsWith('-'))
                     {
                         throw new ArgumentException($"未知参数：{arg}");

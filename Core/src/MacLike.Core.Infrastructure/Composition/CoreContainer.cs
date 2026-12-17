@@ -6,6 +6,7 @@ using MacLike.Core.Application.Abstractions;
 using MacLike.Core.Application.Adapters;
 using MacLike.Core.Application.Diagnostics;
 using MacLike.Core.Application.Icons;
+using MacLike.Core.Application.Licensing;
 using MacLike.Core.Application.Paths;
 using MacLike.Core.Application.Release;
 using MacLike.Core.Application.Services;
@@ -65,7 +66,8 @@ public sealed class CoreContainer
         ComponentConfigAdapterService configAdapters,
         SupportBundleService supportBundle,
         SnapshotService snapshots,
-        ThemeApplyService apply)
+        ThemeApplyService apply,
+        LicenseService license)
     {
         Paths = paths;
         Log = log;
@@ -98,6 +100,7 @@ public sealed class CoreContainer
         SupportBundle = supportBundle;
         Snapshots = snapshots;
         Apply = apply;
+        License = license;
     }
 
     public AppPaths Paths { get; }
@@ -162,7 +165,10 @@ public sealed class CoreContainer
 
     public ThemeApplyService Apply { get; }
 
-    public static CoreContainer CreateDefault(string? packageRoot = null, string? dataRoot = null)
+    /// <summary>官方构建 7 天试用/激活码授权（MIT 源码自行编译不受限）。</summary>
+    public LicenseService License { get; }
+
+    public static CoreContainer CreateDefault(string? packageRoot = null, string? dataRoot = null, string? licenseBaseUrl = null)
     {
         var root = PackageLocator.Find(packageRoot) ?? Environment.CurrentDirectory;
         var paths = string.IsNullOrWhiteSpace(dataRoot)
@@ -213,11 +219,12 @@ public sealed class CoreContainer
         var supportBundle = new SupportBundleService(paths, log);
         var snapshots = new SnapshotService(snapshotStore, startup, themeStore, log);
         var apply = new ThemeApplyService(exporter, process, startup, log);
+        var license = new LicenseService(paths.LicenseFilePath, new HttpLicenseApiClient(licenseBaseUrl));
 
         return new CoreContainer(
             paths, log, fileSystem, process, startup, registry, systemInfo, windhawk, installer,
             catalogProvider, catalog, themeStore, settingsStore, snapshotStore,
-            scanner, conflicts, health, exporter, themeImport, themePackImport, themeProfiles, icons, dockIcons, release, releaseSigning, releaseArchiveSigner, updateStaging, configAdapters, supportBundle, snapshots, apply);
+            scanner, conflicts, health, exporter, themeImport, themePackImport, themeProfiles, icons, dockIcons, release, releaseSigning, releaseArchiveSigner, updateStaging, configAdapters, supportBundle, snapshots, apply, license);
     }
 
     public ConflictContext BuildContext(ThemeDocument theme, IReadOnlyList<ComponentState> states)
