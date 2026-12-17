@@ -16,6 +16,29 @@
                 </StackPanel>
             </Border>
 
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="试用与激活（官方构建）" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="{Binding LicenseStatusText}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding LicenseHintText}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="82" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="激活码" VerticalAlignment="Center" Style="{StaticResource Caption}" />
+                        <TextBox Grid.Column="1" Text="{Binding LicenseCode, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource InputBox}" />
+                    </Grid>
+                    <WrapPanel Margin="0,10,0,0">
+                        <Button Content="激活本机" Command="{Binding ActivateLicenseCommand}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,8" />
+                        <Button Content="刷新授权" Command="{Binding RefreshLicenseCommand}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,8" />
+                        <Button Content="解绑本机" Command="{Binding DeactivateLicenseCommand}" Style="{StaticResource SecondaryButton}" Margin="0,0,8,8" />
+                    </WrapPanel>
+                    <TextBlock Text="{Binding LicenseMessage}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Text="系统" Style="{StaticResource SectionTitle}" />

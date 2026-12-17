@@ -139,6 +139,10 @@ maclike-cli apply --yes --json
 maclike-cli restore --latest       # 回滚最近快照
 maclike-cli restore --snapshot snapshot-20261125-223000-123.json
 maclike-cli install muelle         # 调起 MacLike.ps1 安装
+maclike-cli license                # 官方构建试用/激活状态（首次运行开始 7 天试用）
+maclike-cli license activate <码>  # 激活本机（最多 3 台）
+maclike-cli license refresh        # 刷新授权（离线宽限 3 天）
+maclike-cli license deactivate     # 解绑本机（数据保留）
 ```
 
 退出码：`0` 正常；`1` 体检发现错误；`2` 用法/参数错误；`3` 执行有失败项。
@@ -304,6 +308,16 @@ v1.20.0 是 8 小时窗口的最终审计版本：只做版本收口、全量构
 2. 给其他 Dock 找逐项图标的公开契约；没有就不写，继续只发建议值。
 3. 用真实发布证书给 `.exe` 做 Authenticode；再考虑自动更新/增量分发。
 4. 企业策略下发。
+
+## 试用与激活（官方构建）
+
+官方构建首次启动免费试用 **7 天**。试用/授权到期后，付费功能（应用主题、安装/启动组件、改开机自启、自动修复冲突，以及 CLI 的 `install` 与带 `--yes` 的写操作）锁定；只读查看、体检、导出、回滚和激活入口始终保留，主题、快照等数据不会被删除。
+
+- 激活：在 Core「设置 → 试用与激活」输入激活码，或 `maclike-cli license activate <激活码>`。同一激活码最多绑定 **3 台**设备，可在设置页或 `maclike-cli license deactivate` 解绑本机释放名额。
+- 查看/刷新：`maclike-cli license` 查看状态，`maclike-cli license refresh` 联网刷新租约；已激活设备离线宽限 **3 天**。
+- 授权服务：`https://www.imagentx.top/api/software-licenses/{trial,activate,refresh,deactivate}`（`productId=maclike`），可用环境变量 `MACLIKE_LICENSE_BASE_URL` 或 CLI `--license-base-url` 覆盖；客户端不内置任何密钥，本地只存设备标识与租约，不存激活码明文。
+- 价格：¥9.9 买断为**建议价，待确认**，不是已定版售价。
+- 诚实说明：MacLike 源码为 **MIT**，任何人都可以自行编译使用，不受激活机制限制。收费定位是官方构建、授权与支持，不撤销源码的 MIT 权利。
 
 ## 许可
 

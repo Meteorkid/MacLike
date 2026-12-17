@@ -20,6 +20,7 @@ public sealed class AppPaths
         PackageRoot = packageRoot ?? string.Empty;
         ThemeFilePath = Path.Combine(dataRoot, "theme.json");
         SettingsFilePath = Path.Combine(dataRoot, "settings.json");
+        LicenseFilePath = Path.Combine(dataRoot, "license.json");
         LogsDirectory = Path.Combine(dataRoot, "logs");
         SnapshotsDirectory = Path.Combine(dataRoot, "snapshots");
         ExportsDirectory = Path.Combine(dataRoot, "exports");
@@ -32,6 +33,9 @@ public sealed class AppPaths
     public string ThemeFilePath { get; }
 
     public string SettingsFilePath { get; }
+
+    /// <summary>官方构建授权状态（试用/激活租约）；不存激活码明文。</summary>
+    public string LicenseFilePath { get; }
 
     public string LogsDirectory { get; }
 

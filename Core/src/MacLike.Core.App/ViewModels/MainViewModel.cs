@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
 using MacLike.Core.App.Mvvm;
+using MacLike.Core.Application.Licensing;
 using MacLike.Core.Application.Services;
 using MacLike.Core.Domain.Common;
 using MacLike.Core.Domain.Components;
@@ -56,6 +57,7 @@ public sealed class MainViewModel : ObservableObject
         _resolved = ThemeResolver.Resolve(_theme);
         _report = core.Check(_theme, _states);
         _hasAutoFixable = ResolveHasAutoFixable();
+        LicenseStatus = core.License.EnsureLocalTrial();
 
         Dashboard = new DashboardViewModel(this);
         ThemePage = new ThemeViewModel(this);
@@ -78,6 +80,31 @@ public sealed class MainViewModel : ObservableObject
     }
 
     public CoreContainer Core { get; }
+
+    public LicenseStatus LicenseStatus { get; private set; }
+
+    public bool IsLicenseUsable => LicenseStatus.IsUsable;
+
+    public void RefreshLicenseStatus()
+    {
+        LicenseStatus = Core.License.GetStatus();
+        OnPropertyChanged(nameof(LicenseStatus), nameof(IsLicenseUsable));
+        Settings.RefreshLicense();
+    }
+
+    /// <summary>到期锁定付费功能；返回 false 并引导到设置页激活（数据与激活入口保留）。</summary>
+    public bool EnsureLicenseUsable(string actionZh)
+    {
+        RefreshLicenseStatus();
+        if (LicenseStatus.IsUsable)
+        {
+            return true;
+        }
+
+        Navigate("settings");
+        StatusMessage = $"{actionZh}已锁定：{LicenseStatus.MessageZh}";
+        return false;
+    }
 
     public ThemeDocument Theme => _theme;
 
@@ -203,6 +230,11 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>应用主题：先快照、再执行计划，失败也能回滚。</summary>
     public void ApplyTheme()
     {
+        if (!EnsureLicenseUsable("应用主题"))
+        {
+            return;
+        }
+
         var validation = ThemeValidator.Validate(_theme);
         if (!validation.IsValid)
         {
@@ -243,6 +275,11 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>只修 Dock 类冲突：停掉多余的、关掉多余自启。返回处理条数。</summary>
     public int AutoFixConflicts()
     {
+        if (!EnsureLicenseUsable("自动修复冲突"))
+        {
+            return 0;
+        }
+
         var report = Core.Conflicts.Analyze(BuildContext());
         var handled = 0;
 
