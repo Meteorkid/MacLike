@@ -10,6 +10,8 @@ MacLike 不替换 Explorer、不改系统 DLL、不把一堆安装器塞进你�
 
 > 产品页与二创社区：[Meteor Store](https://www.imagentx.top/zh/products/maclike) · [讨论与二创社区](https://www.imagentx.top/zh/products/maclike/community)
 
+> Also from Meteor Store: [XIsland](https://www.imagentx.top/zh/products/xisland?utm_source=github&utm_medium=readme&utm_campaign=maclike) — macOS 刘海灵动岛，集中查看和审批 Claude Code / Codex / Cursor 会话（7 天试用）。
+
 ![MacLike Core 总览](docs/screenshots/overview.png)
 
 *MacLike Core v1.20.0 的总览页：健康分、系统与组件摘要、待处理问题和常用操作都在一屏内。截图使用隔离数据目录，未安装第三方组件，因此显示的是安全的初始状态。*
